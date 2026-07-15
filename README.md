@@ -1,26 +1,38 @@
 # ProSuMask-360
 
-ProSuMask-360 is an automatic virtual-view mask generation pipeline for 360-degree Gaussian-splatting object removal. Built on Inpaint360GS, it replaces interactive mask refinement with a geometry-aware coarse-to-refined workflow and connects directly to LaMa color/depth completion and 3DGS inpainting.
+<p align="center">
+  <b>Automatic virtual-view inpainting mask preparation for object-aware 360-degree Gaussian scene inpainting</b>
+</p>
+
+<p align="center">
+  <a href="#installation">Installation</a> |
+  <a href="#data-preparation">Data</a> |
+  <a href="#running-the-pipeline">Run</a> |
+  <a href="#mask-evaluation">Evaluation</a> |
+  <a href="#citation">Citation</a>
+</p>
+
+<p align="center">
+  <img src="docs/assets/teaser.png" width="96%" alt="ProSuMask-360 teaser">
+</p>
+
+ProSuMask-360 is an automatic virtual-view mask generation pipeline for 360-degree Gaussian-splatting object removal. Built on Inpaint360GS, it replaces interactive virtual-view mask refinement with a geometry-aware coarse-to-refined workflow and connects directly to LaMa color/depth completion and 3DGS inpainting.
 
 Datasets, model checkpoints, generated masks, and experiment outputs are not included in this repository.
 
-## Overview
+## Highlights
 
-```text
-object-aware 3DGS + target object IDs
-        |
-object removal and virtual-view RGB/depth rendering
-        |
-Stage A: multi-cue coarse proposal
-        |
-Stage B: cross-view support refinement
-        |
-final virtual-view masks
-        |
-LaMa color/depth completion
-        |
-point-cloud fusion and 3DGS inpainting
-```
+- Automatic virtual-view mask preparation for object removal in 360-degree Gaussian scenes.
+- Stage-A coarse proposal from object priors, depth differences, missing-depth cues, and cross-view voting.
+- Stage-B support refinement that removes over-extended background regions while preserving valid target holes.
+- Direct compatibility with the Inpaint360GS color/depth inpainting and 3DGS optimization workflow.
+- Mask-quality evaluation script for IoU, Dice/F1, precision, recall, Boundary-F1, area ratio, over-mask, and under-mask metrics.
+
+## Pipeline
+
+<p align="center">
+  <img src="docs/assets/pipeline.png" width="96%" alt="ProSuMask-360 pipeline">
+</p>
 
 The public workflow has three entry points:
 
@@ -29,6 +41,50 @@ bash run_seg.sh
 bash run_remove_auto.sh
 bash run_inpaint_auto.sh
 ```
+
+## Method Overview
+
+### Stage A: Coarse Proposal
+
+Stage A builds a conservative candidate mask from target-object priors, full-versus-removed depth differences, missing-depth and dark-hole cues, and geometric cross-view voting.
+
+<p align="center">
+  <img src="docs/assets/stage_a_examples.png" width="96%" alt="Stage-A coarse mask generation examples">
+</p>
+
+For ordinary frames, the implemented coarse score is:
+
+```text
+score = 0.62 * local_seed + 0.28 * cross_view_vote + 0.10 * target_hole_seed
+```
+
+The score is thresholded by `aggregate_threshold`, followed by morphology, hole filling, small-component removal, and target-anchor filtering. A vote-dominant fallback handles locally flooded seeds.
+
+### Stage B: Support Refinement
+
+Stage B reprojects valid background evidence from other virtual views into the current view. Pixels with sufficient cross-view background support are removed, while missing-depth and target-hole cores are protected.
+
+<p align="center">
+  <img src="docs/assets/stage_b_examples.png" width="96%" alt="Stage-B support refinement examples">
+</p>
+
+The cleanup includes high-support non-core removal, core-connected component selection, small and seam-like component removal, support-group pruning and recovery, target/local anchor checks, and final connected-component limiting.
+
+### Temporary Occluders
+
+With no surrounding IDs, the target is removed and masks are generated in one pass. When temporary surrounding IDs are provided, the script first generates target-only masks, then rebuilds removal outputs with the target and occluders using the same virtual-camera radius. Temporary objects are restored during final optimization, preventing their holes from entering the target mask.
+
+### Mask Comparison
+
+<p align="center">
+  <img src="docs/assets/mask_comparison.png" width="96%" alt="Mask comparison with baselines">
+</p>
+
+### Stage-B Ablation
+
+<p align="center">
+  <img src="docs/assets/stage_b_ablation.png" width="82%" alt="Stage-B ablation heatmap">
+</p>
 
 ## Repository Layout
 
@@ -131,44 +187,6 @@ output/<dataset>/<scene>/auto_mask/final_masks/
 
 `MASK_DIR` can override this path. `EXPAND_PIXELS` and `MIN_AREA` control LaMa input preparation without modifying the saved ProSuMask masks.
 
-## Method
-
-### Stage A: Coarse Proposal
-
-Stage A builds a conservative candidate from:
-
-- target-object ID priors rendered by the object-aware 3DGS;
-- full-versus-removed depth differences;
-- missing-depth and dark-hole cues;
-- geometric cross-view voting.
-
-For ordinary frames, the implemented coarse score is:
-
-```text
-score = 0.62 * local_seed + 0.28 * cross_view_vote + 0.10 * target_hole_seed
-```
-
-The score is thresholded by `aggregate_threshold`, followed by morphology, hole filling, small-component removal, and target-anchor filtering. A vote-dominant fallback handles locally flooded seeds.
-
-### Stage B: Support Refinement
-
-Stage B reprojects valid background evidence from all other virtual views into each target view. Pixels with sufficient cross-view background support are removed, while missing-depth and target-hole cores are protected.
-
-The cleanup includes:
-
-- high-support non-core removal;
-- core-connected component selection;
-- small and seam-like component removal;
-- support-group pruning and recovery;
-- target/local anchor checks;
-- final connected-component limiting.
-
-The refined mask remains constrained by the Stage-A proposal.
-
-### Temporary Occluders
-
-With no surrounding IDs, the target is removed and masks are generated in one pass. When temporary surrounding IDs are provided, the script first generates target-only masks, then rebuilds removal outputs with the target and occluders using the same virtual-camera radius. Temporary objects are restored during final optimization, preventing their holes from entering the target mask.
-
 ## Parameters
 
 The main mask-quality parameters are defined in `run_remove_auto.sh`:
@@ -244,7 +262,7 @@ This codebase is built on [Inpaint360GS](https://github.com/dfki-av/Inpaint360GS
 
 ## License
 
-See [LICENSE.txt](LICENSE.txt). Third-party directories retain their original licenses.
+See [LICENSE](LICENSE). Third-party directories retain their original licenses.
 
 ## Citation
 
