@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="#installation">Installation</a> |
-  <a href="#data-preparation">Data</a> |
+  <a href="#datasets">Datasets</a> |
   <a href="#running-the-pipeline">Run</a> |
   <a href="#mask-evaluation">Evaluation</a> |
   <a href="#citation">Citation</a>
@@ -116,6 +116,26 @@ conda activate inpaint360gs
 bash install.sh
 ```
 
+## Datasets
+
+This repository does not redistribute datasets. Please download the data from the original project pages and follow their licenses/terms.
+
+We use the following public data sources:
+
+| Source | Scenes used | Download |
+|---|---|---|
+| Inpaint360GS `inpaint360` split | the 11 official scenes released by Inpaint360GS, including 4 multi-object scenes and 7 single-object scenes | [Project page](https://dfki-av.github.io/inpaint360gs/) / [Google Drive](https://drive.google.com/drive/folders/1UIOPtSJ638VxqLm4yMEcE9hE5mGBwuHH?usp=sharing) |
+| Inpaint360GS `others` split | `bear`, `kitchen` | [Project page](https://dfki-av.github.io/inpaint360gs/) / same dataset download script |
+| 360-USID | `carton`, `newcone` | [AuraFusion360 project page](https://kkennethwu.github.io/aurafusion360/) / Google Drive / Hugging Face |
+
+The Inpaint360GS data can be downloaded with:
+
+```bash
+bash scripts/download_inpaint360gs_dataset.sh
+```
+
+For 360-USID, download the dataset from the AuraFusion360 release page and place only the required scenes under `data/360-USID/`.
+
 ## Data Preparation
 
 Prepare each scene as:
@@ -127,10 +147,23 @@ data/<dataset>/<scene>/
   sparse/0/
 ```
 
-The original Inpaint360GS preparation helpers remain available:
+Recommended layout:
+
+```text
+data/
+  inpaint360/
+    <11 official Inpaint360GS scenes>/
+  others/
+    bear/
+    kitchen/
+  360-USID/
+    carton/
+    newcone/
+```
+
+The original Inpaint360GS preparation helper remains available:
 
 ```bash
-bash scripts/download_inpaint360gs_dataset.sh
 bash scripts/run_data_prepare.sh
 ```
 
